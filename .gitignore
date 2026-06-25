@@ -9,7 +9,7 @@
 
 # Персональные переменные и секреты
 terraform.tfvars
-*.auto.tfvars
+.auto.tfvars
 
 # Локальный конфиг Terraform
 .terraformrc

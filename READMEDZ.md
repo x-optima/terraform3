@@ -239,15 +239,14 @@ storage ansible_host=<внешний ip-адрес> fqdn=<полное доме�
 <span style="color:black">
 
 
-1) 
-
+1) Создаём файл ***outputs.tf*** и в нём описываем ***output "vms_info"***.  
+2) Запускам проект ***terraform apply***.  
+3) Запускаем команду ***terraform output***.    
 
 Скриншоты.  
 
 ![Задание 5. Скриншот 1](screenshots/scr5_1.png)  
-![Задание 5. Скриншот 2](screenshots/scr5_2.png)  
-![Задание 5. Скриншот 3](screenshots/scr5_3.png)  
-![Задание 5. Скриншот 4](screenshots/scr5_4.png) 
+
 
 ------
 
