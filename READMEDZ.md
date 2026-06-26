@@ -337,15 +337,38 @@ storage ansible_host=<внешний ip-адрес> fqdn=<полное доме�
 <span style="color:black">
 
 
-1) 
+1) Выражение может выглядеть так:
 
+{
+  network_id   = local.vpc.network_id
+  subnet_ids   = concat(
+    slice(local.vpc.subnet_ids, 0, 2),
+    slice(local.vpc.subnet_ids, 3, length(local.vpc.subnet_ids))
+  )
+  subnet_zones = concat(
+    slice(local.vpc.subnet_zones, 0, 2),
+    slice(local.vpc.subnet_zones, 3, length(local.vpc.subnet_zones))
+  )
+}
+
+Используется комбинация ***slice + concat***, чтобы вырезать элемент с индексом 2 (третий) из списков ***subnet_ids*** и ***subnet_zones***.  
+***slice(list, 0, 2)*** берёт элементы с индексами 0 и 1.  
+***slice(list, 3, length(list))*** берёт элементы с индексами 3 и дальше.  
+***concat()*** склеивает оба фрагмента в новый список без элемента с индексом 2.  
+2) Создадим файл locals.tf и обьявим в нём перемнную ***local.vpc***.  
+3) Переходим в консоль ***terraform console***.  
+4) Просмотрим переменную ***>local.vpc***.    
+5) Вводим команды выше и получаем результат.  
+
+
+
+Файлы.    
+<a href="./locals.tf" target="_blank"> locals.tf </a>  
 
 Скриншоты.  
 
 ![Задание 7. Скриншот 1](screenshots/scr7_1.png)  
 ![Задание 7. Скриншот 2](screenshots/scr7_2.png)  
-![Задание 7. Скриншот 3](screenshots/scr7_3.png)  
-![Задание 7. Скриншот 4](screenshots/scr7_4.png) 
 
 ---
 
@@ -363,24 +386,28 @@ ${i["name"]} ansible_host=${i["network_interface"][0]["nat_ip_address"] platform
 ## Ответ  
 <span style="color:black">
 
-
+1) Создадим файл шаблона ***brokern.tftpl*** и перенесём в него шаблон из задания.  
+2) Создадим файл ***tpl-test.tf*** и опишем в нём ресурс  ***resource "local_file" "tpl_test_broken"***.  
+3) При запуске Terraform попытается разобрать с ***broken.tftpl***.  
+4) Найдём ошибку при помощи ***terraform plan***.  
+5) Видим ошибку в файле ***broken.tftpl*** в строке 3, позиции 85–86 внутри нашей конструкции. Нет закрывающей ***}*** в первой подстановке после ***${i["network_interface"][0]["nat_ip_address"]}*** и в ключе ***"platform_id "*** лишний пробел.
+6) Исправляем. Перезапускаем. Видим, что ошибка синтаксиса исезла, но возникла другая, так ка это моделирование.   
 
 Файлы.    
-<a href="./providers.tf" target="_blank"> providers.tf </a>  
-<a href="vms_platform.tf" target="_blank"> vms_platform.tf </a> 
+<a href="./broken.tftpl" target="_blank"> broken.tftpl </a>  
+<a href="tpl-test.tf" target="_blank"> tpl-test.tf </a> 
 
 Скриншоты.  
 
 ![Задание 8. Скриншот 1](screenshots/scr8_1.png)  
 ![Задание 8. Скриншот 2](screenshots/scr8_2.png)  
-![Задание 8. Скриншот 3](screenshots/scr8_3.png)  
-![Задание 8. Скриншот 4](screenshots/scr8_4.png) 
+
 
 ---
 
 ### Задание 9* (необязательное)
 Напишите  terraform выражения, которые сформируют списки:
-1. ["rc01","rc02","rc03","rc04",rc05","rc06",rc07","rc08","rc09","rc10....."rc99"] те список от "rc01" до "rc99"
+1. ["rc01","rc02","rc03","rc04",rc05","rc06",rc07","rc08","rc09","rc10....."rc99"] т.е. список от "rc01" до "rc99"
 2. ["rc01","rc02","rc03","rc04",rc05","rc06","rc11","rc12","rc13","rc14",rc15","rc16","rc19"....."rc96"] те список от "rc01" до "rc96", пропуская все номера, заканчивающиеся на "0","7", "8", "9", за исключением "rc19"
 
 <span style="color:red"> 
@@ -389,13 +416,39 @@ ${i["name"]} ansible_host=${i["network_interface"][0]["nat_ip_address"] platform
 <span style="color:black">
 
 
-1) 
 
+1) ***Список rc01 … rc99***:  
+
+[for i in range(1, 100) : format("rc%02d", i)]  
+
+***range(1, 100) даёт числа 1…99***.  
+***format("rc%02d", i)*** превращает их в строки ***rc01, rc02, …, rc99***.  
+
+2) ***Список rc01 … rc96 с пропусками (кроме rc19)***:
+
+[for i in range(1, 97) : format("rc%02d", i)
+  if (
+    i == 19 ||
+    !contains([0, 7, 8, 9], i % 10)
+  )
+]  
+
+Логика:  
+***i % 10*** — последняя цифра числа.  
+***contains([0,7,8,9], i % 10)*** — «число оканчивается на 0,7,8,9».  
+***!contains()** — исключаются такие числа.  
+***i == 19*** добавляет ***19*** обратно, несмотря на то, что оно заканчивается на 9.  
+
+3) Запишем выражения в файл ***locals.tf*** с именами ***rc_all*** и ***rc_filtered***.    
+4) Запустим ***terraform validate***, ***terraform console***.
+5) Проверим вывод ***local.rc_all***, ***local.rc_filtered***.  
+
+Файлы.    
+<a href="./locals.tf" target="_blank"> locals.tf </a>  
 
 Скриншоты.  
 
 ![Задание 9. Скриншот 1](screenshots/scr9_1.png)  
 ![Задание 9. Скриншот 2](screenshots/scr9_2.png)  
-![Задание 9. Скриншот 3](screenshots/scr9_3.png)  
-![Задание 9. Скриншот 4](screenshots/scr9_4.png) 
+
 
